@@ -14,7 +14,7 @@ load_dotenv()  # .env 파일 읽기
 # 0. API 키 확인
 # ─────────────────────────────────────
 def check_api_keys():
-    required_keys = ["OPENAI_API_KEY", "KAKAO_API_KEY"]
+    required_keys = ["GEMINI_API_KEY", "KAKAO_API_KEY"]
     for key in required_keys:
         if not os.getenv(key):
             print(f"❌ 오류: {key}가 설정되지 않았습니다.")
@@ -146,7 +146,10 @@ def search_restaurants(city: str, errors: list) -> list:
 # ─────────────────────────────────────
 def generate_report(recommendation: dict, restaurants: list, errors: list) -> str:
     import openai
-    client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+    client = OpenAI(
+    api_key=os.getenv("GEMINI_API_KEY"),
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/"
+)
 
     restaurant_text = "\n".join([
         f"- {r['name']} ({r['address']})" for r in restaurants
@@ -181,13 +184,15 @@ def generate_report(recommendation: dict, restaurants: list, errors: list) -> st
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gemini-3.6-flash",
             messages=[{"role": "user", "content": prompt}]
         )
         return response.choices[0].message.content
     except Exception as e:
         errors.append(f"리포트 생성 실패: {e}")
-        print(f"  - ❌ 리포트 생성 실패 → 기본 리포트로 저장합니다.")
+        print(f"  - ❌ 리포트 생성 실패: {e}")
+        print(f"  - 오류 타입: {type(e).__name__}")
+        print("  - 기본 리포트로 저장합니다.")
 
         event_text = ", ".join(recommendation.get("events", []))
         restaurant_lines = restaurant_text
