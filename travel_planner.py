@@ -6,6 +6,7 @@ import os
 import sys
 from datetime import datetime
 from dotenv import load_dotenv
+from openai import OpenAI
 
 load_dotenv()  # .env 파일 읽기
 
@@ -44,7 +45,10 @@ def parse_args():
 # ─────────────────────────────────────
 def get_travel_recommendation(date: str) -> dict:
     import openai
-    client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+    client = OpenAI(
+    api_key=os.getenv("GEMINI_API_KEY"),
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/"
+)
 
     prompt = f"""
     여행 날짜: {date}
@@ -64,9 +68,9 @@ def get_travel_recommendation(date: str) -> dict:
     for attempt in range(2):  # 최대 2번 시도 (재시도 1회)
         try:
             response = client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"}  # JSON 강제
+                 model="gemini-3.6-flash",
+                 messages=[{"role": "user", "content": prompt}],
+                 response_format={"type": "json_object"}  # JSON 강제
             )
             result = json.loads(response.choices[0].message.content)
 
@@ -95,7 +99,7 @@ def get_travel_recommendation(date: str) -> dict:
 def search_restaurants(city: str, errors: list) -> list:
     import requests
 
-    url = "<https://dapi.kakao.com/v2/local/search/keyword.json>"
+    url = "https://dapi.kakao.com/v2/local/search/keyword.json"
     headers = {"Authorization": f"KakaoAK {os.getenv('KAKAO_API_KEY')}"}
     params = {"query": f"{city} 맛집", "size": 5}
 
